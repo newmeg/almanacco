@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almanacco Dashboard v19</title>
+    <style>
+        :root {
+            --bg: #eef2f5;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --sunday: #c0392b;
+            --radius: 12px;
+            --shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: var(--bg); 
+            color: #333; 
+            margin: 0; 
+            height: 100vh; 
+            width: 100vw;
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column;
+        }
+
+        /* --- HEADER (10%) --- */
+        .dashboard-header {
+            height: 10vh;
+            background: #fff;
+            padding: 0 2vw;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid var(--primary);
+            flex-shrink: 0;
+        }
+        .header-left { display: flex; align-items: center; gap: 2vw; height: 100%; }
+        .digital-clock { font-size: 4vh; font-weight: 800; color: #333; letter-spacing: -1px; }
+        .big-date { font-size: 2.5vh; color: var(--primary); text-transform: capitalize; font-weight: 600; border-left: 2px solid #ddd; padding-left: 2vw; }
+        .city-badge { font-size: 2vh; font-weight: bold; color: #e67e22; }
+        .btn-settings { font-size: 2vh; background: #f0f0f0; border: none; padding: 0.5vh 1vw; border-radius: 20px; cursor: pointer; }
+
+        /* --- CORPO APP (90%) --- */
+        .app-body { 
+            height: 90vh; 
+            display: flex; 
+            padding: 1.5vh 1.5vw; 
+            gap: 1.5vw; 
+        }
+
+        /* SIDEBAR (30%) */
+        .sidebar {
+            width: 30%;
+            background: var(--sidebar-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex; flex-direction: column;
+            padding: 2vh;
+        }
+
+        /* MAIN CONTENT (70%) */
+        .main-content {
+            width: 70%;
+            display: flex; flex-direction: column; gap: 1.5vh;
+        }
+
+        .right-section {
+            flex: 1; 
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--accent);
+            padding: 1.5vh 2vw;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .right-section h2 { 
+            margin: 0 0 1vh 0; font-size: 2.2vh; color: var(--primary); 
+            border-bottom: 1px solid #eee; padding-bottom: 0.5vh; flex-shrink: 0;
+        }
+
+        /* --- CALENDARIO --- */
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1vh; font-weight: bold; font-size: 2vh; flex-shrink: 0;}
+        .cal-btn { background: var(--primary); color: white; border: none; padding: 0.5vh 1vw; border-radius: 4px; cursor: pointer; font-size: 1.5vh;}
+        .cal-grid-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-bottom: 0.5vh; font-size: 1.5vh; color: #888; flex-shrink: 0;}
+        
+        .cal-grid-body { 
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5vh; 
+            align-content: start; 
+        }
+        
+        .cal-day { 
+            background: #f8f9fa; border-radius: 6px; cursor: pointer; 
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.8vh; color: #333; aspect-ratio: 1/0.8; 
+        }
+        .cal-day:hover { background: #e0e0e0; }
+        
+        /* FIX COLORI */
+        .cal-day.today { border: 2px solid var(--accent); background: #fff; }
+        .cal-day.selected { background: var(--primary) !important; color: white !important; }
+        .cal-day.sunday { color: var(--sunday); }
+        .cal-day.sunday.selected { color: white !important; }
+        .cal-day.has-note { background: #fff3e0; border: 1px solid #e67e22; }
+
+        /* --- DIARIO --- */
+        .note-area { 
+            height: 18vh; 
+            margin-top: 1vh; 
+            border-top: 2px solid #f0f0f0; 
+            padding-top: 1vh; 
+            display: flex; flex-direction: column; 
+            flex-shrink: 0; 
+        }
+        .note-area textarea { flex: 1; resize: none; border: 1px solid #ccc; border-radius: 6px; padding: 5px; font-size: 1.6vh; }
+        .btn-save { height: 3.5vh; margin-top: 0.5vh; background: var(--accent); color: white; border: none; border-radius: 6px; font-size: 1.6vh; cursor: pointer; }
+
+        /* --- NOTIZIE --- */
+        .news-box {
+            flex: 1; 
+            margin-top: 1.5vh;
+            border-top: 2px solid #f0f0f0;
+            padding-top: 1vh;
+            display: flex; flex-direction: column;
+            overflow: hidden; 
+        }
+        .news-header { font-size: 1.6vh; font-weight: bold; color: #c0392b; margin-bottom: 0.5vh; display: flex; align-items: center; gap: 5px; justify-content: space-between;}
+        .news-list { 
+            list-style: none; padding: 0; margin: 0; 
+            overflow-y: auto; 
+            flex: 1;
+        }
+        .news-list li { 
+            padding: 0.8vh 0; border-bottom: 1px solid #f5f5f5; line-height: 1.3;
+        }
+        .news-title { font-size: 1.4vh; font-weight: bold; color: #333; display: block; margin-bottom: 0.2vh; }
+        .news-time { color: #c0392b; font-size: 1.2vh; margin-right: 5px; }
+        .news-desc {
+            font-size: 1.3vh; color: #666; 
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+
+        /* --- METEO --- */
+        .weather-container { display: flex; height: 100%; align-items: center; gap: 2vw; }
+        .weather-current { display: flex; align-items: center; gap: 1vw; width: 30%; }
+        .weather-current img { height: 12vh; width: 12vh; }
+        .temp-huge { font-size: 6vh; font-weight: 800; line-height: 1; }
+        
+        .forecast-row { 
+            flex: 1; display: flex; justify-content: space-between; 
+            background: #f9f9f9; border-radius: 8px; padding: 1vh; height: 90%; align-items: stretch; gap: 1vw;
+        }
+        .forecast-item { 
+            flex: 1; background: #fff; border-radius: 8px; padding: 0.5vh; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center;
+        }
+        .f-day { font-weight: bold; font-size: 1.6vh; margin-bottom: 0.5vh; color: var(--primary); text-transform: capitalize; }
+        .f-icon { height: 5vh; width: 5vh; margin-bottom: 0; }
+        .f-temp { font-weight: 800; font-size: 1.8vh; margin: 0.5vh 0; color: #333; }
+        .f-details { font-size: 1.3vh; color: #666; display: flex; gap: 0.5vw; justify-content: center; width: 100%; }
+        
+        .t-max { color: #c0392b; }
+        .t-min { color: #2980b9; }
+
+        /* --- LUNA & FESTE --- */
+        .moon-holiday-container { display: flex; height: 100%; gap: 2vw; }
+        .moon-box { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .moon-visual { display: flex; align-items: center; gap: 1vw; }
+        .moon-icon { font-size: 7vh; line-height: 1; }
+        .moon-text div { font-size: 2.2vh; font-weight: bold; }
+        .moon-text span { font-size: 1.6vh; color: #666; }
+        .moon-tip { 
+            margin-top: 0.5vh; font-size: 1.4vh; color: #2e7d32; 
+            background: #e8f5e9; padding: 0.5vh 0.8vh; border-radius: 4px; border-left: 3px solid #2e7d32;
+        }
+        .moon-next { 
+            margin-top: 1vh; background: #f4f6f8; padding: 0.8vh; border-radius: 6px; font-size: 1.4vh; color: #555; 
+        }
+        .moon-next div { display: flex; align-items: center; gap: 0.5vw; margin-bottom: 2px; }
+
+        .holiday-box { flex: 1; border-left: 2px solid #eee; padding-left: 2vw; display: flex; flex-direction: column; justify-content: center; }
+        .holiday-list { list-style: none; padding: 0; margin: 0; }
+        .holiday-list li { display: flex; justify-content: space-between; font-size: 1.6vh; padding: 0.8vh 0; border-bottom: 1px solid #f5f5f5; }
+        .h-date { font-weight: bold; color: var(--primary); }
+        .h-name { color: var(--sunday); font-weight: 600; text-align: right; }
+
+        /* --- STORIA --- */
+        .history-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; overflow: hidden; }
+        .history-list li { font-size: 1.5vh; border-bottom: 1px solid #eee; padding-bottom: 0.5vh; display: flex; gap: 0.5vw; }
+        .h-year { font-weight: bold; color: var(--primary); min-width: 4ch; }
+
+        #settingsModal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); align-items:center; justify-content:center; z-index:9999; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; width: 400px; text-align: left; }
+        .modal-content h3 { text-align: center; margin-top: 0;}
+        .modal-content label { font-weight: bold; display: block; margin-top: 10px; font-size: 1.1rem;}
+        .modal-content input, .modal-content select { font-size: 1.1rem; padding: 10px; width: 100%; margin-bottom: 10px; box-sizing: border-box;}
+        .modal-btns { text-align: center; margin-top: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-header">
+        <div class="header-left">
+            <div class="digital-clock" id="digitalClock">00:00</div>
+            <div class="big-date" id="bigDate">--</div>
+        </div>
+        <div class="header-right">
+            <span class="city-badge" id="cityDisplay">📍 --</span>
+            <button class="btn-settings" onclick="settings.open()">⚙️</button>
+        </div>
+    </div>
+
+    <div class="app-body">
+        
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="cal-header">
+                <button class="cal-btn" onclick="cal.changeMonth(-1)">◀</button>
+                <span id="calMonthYear" style="text-transform: capitalize;">--</span>
+                <button class="cal-btn" onclick="cal.changeMonth(1)">▶</button>
+            </div>
+            <div class="cal-grid-header">
+                <div>L</div><div>M</div><div>M</div><div>G</div><div>V</div><div>S</div><div style="color:var(--sunday)">D</div>
+            </div>
+            <div class="cal-grid-body" id="calGrid"></div>
+            
+            <div class="note-area">
+                <div id="selectedDateText" style="font-size: 1.5vh; font-weight: bold; color: var(--accent); margin-bottom: 5px;">Oggi</div>
+                <textarea id="noteInput" placeholder="Note..."></textarea>
+                <button class="btn-save" onclick="cal.saveNote()">SALVA</button>
+            </div>
+
+            <!-- NOTIZIE -->
+            <div class="news-box">
+                <div class="news-header">
+                    <span>📰 Notizie</span>
+                    <small id="newsSourceLabel" style="font-weight:normal; color:#666; font-size:1.2vh">ANSA</small>
+                </div>
+                <ul class="news-list" id="newsList">
+                    <li>Caricamento notizie...</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- MAIN -->
+        <div class="main-content">
+            
+            <!-- METEO -->
+            <div class="right-section">
+                <h2>☀️ Meteo & Previsioni</h2>
+                <div class="weather-container">
+                    <div class="weather-current" id="weatherContent">Loading...</div>
+                    <div class="forecast-row" id="forecastRow"></div>
+                </div>
+            </div>
+
+            <!-- LUNA & FESTE -->
+            <div class="right-section">
+                <h2>🌑 Lunario & Ricorrenze</h2>
+                <div class="moon-holiday-container">
+                    <div class="moon-box">
+                        <div class="moon-visual">
+                            <div class="moon-icon" id="moonIcon">🌑</div>
+                            <div class="moon-text">
+                                <div id="moonPhase">--</div>
+                                <span id="moonIllum">--</span>
+                            </div>
+                        </div>
+                        <div class="moon-tip" id="moonTip">--</div>
+                        <div class="moon-next">
+                            <div><span style="font-size:1.6vh">🌕</span> <span>Prossima Piena:</span> <strong id="nextFull">--</strong></div>
+                            <div><span style="font-size:1.6vh">🌑</span> <span>Prossima Nuova:</span> <strong id="nextNew">--</strong></div>
+                        </div>
+                    </div>
+                    <div class="holiday-box">
+                        <div style="font-size:1.4vh; font-weight:bold; color:#888; margin-bottom:0.5vh;">PROSSIME FESTIVITÀ</div>
+                        <ul class="holiday-list" id="holidayList"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STORIA -->
+            <div class="right-section">
+                <h2>📜 Accadde Oggi</h2>
+                <ul class="history-list" id="historyList"></ul>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="settingsModal">
+        <div class="modal-content">
+            <h3>Impostazioni</h3>
+            
+            <label>Città Meteo:</label>
+            <input type="text" id="cityInput" placeholder="Es. Roma">
+            
+            <label>Fonte Notizie:</label>
+            <select id="newsSourceInput">
+                <option value="ANSA">ANSA.it</option>
+                <option value="RAI">RaiNews</option>
+                <option value="REP">Repubblica</option>
+                <option value="SOLE">Il Sole 24 Ore</option>
+            </select>
+
+            <label>Aggiornamento (minuti):</label>
+            <input type="number" id="refreshRateInput" min="1" max="60" value="10">
+
+            <div class="modal-btns">
+                <button onclick="settings.save()" style="background:var(--accent); color:white; border:none; padding:10px 20px; border-radius:5px;">Salva</button>
+                <button onclick="settings.close()" style="background:#ccc; border:none; padding:10px 20px; border-radius:5px;">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const API_KEY = "5b7a3595412560b3b99679a0fdcc534a";
+    let CITY = localStorage.getItem("almanacco_city") || "Roma";
+    let NEWS_SOURCE = localStorage.getItem("almanacco_news_source") || "ANSA";
+    let REFRESH_RATE = parseInt(localStorage.getItem("almanacco_refresh")) || 10;
+    let refreshTimer;
+
+    // SCREEN WAKE LOCK
+    let wakeLock = null;
+    async function requestWakeLock() {
+        try {
+            wakeLock = await navigator.wakeLock.request('screen');
+            console.log('Screen Wake Lock active');
+        } catch (err) {
+            console.log(`${err.name}, ${err.message}`);
+        }
+    }
+    // Richiedi blocco schermo al primo click
+    document.addEventListener('click', requestWakeLock, {once:true});
+    document.addEventListener('touchstart', requestWakeLock, {once:true});
+
+    // TIMER REFRESH
+    function startRefreshTimer() {
+        if(refreshTimer) clearInterval(refreshTimer);
+        console.log("Timer avviato: aggiornamento ogni " + REFRESH_RATE + " minuti.");
+        refreshTimer = setInterval(() => {
+            console.log("Auto-Refresh dati...");
+            loadMeteo();
+            loadNews();
+            loadExtras(); // Aggiorna anche luna/feste
+            cal.render(); // Aggiorna se è scattata la mezzanotte
+        }, REFRESH_RATE * 60000);
+    }
+
+    const NEWS_SOURCES = {
+        "ANSA": "https://www.ansa.it/sito/ansait_rss.xml",
+        "RAI": "https://www.rainews.it/rss/tutti",
+        "REP": "https://www.repubblica.it/rss/homepage/rss2.0.xml",
+        "SOLE": "https://www.ilsole24ore.com/rss/italia.xml"
+    };
+
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('digitalClock').textContent = now.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        document.getElementById('bigDate').textContent = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    const cal = {
+        viewDate: new Date(),
+        selectedKey: new Date().toISOString().split('T')[0],
+        init() { this.render(); this.loadNoteUI(this.selectedKey); },
+        changeMonth(d) { this.viewDate.setMonth(this.viewDate.getMonth() + d); this.render(); },
+        render() {
+            const y = this.viewDate.getFullYear(), m = this.viewDate.getMonth();
+            document.getElementById('calMonthYear').textContent = new Date(y, m).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+            const first = new Date(y, m, 1);
+            const last = new Date(y, m + 1, 0);
+            let start = first.getDay() - 1; if(start === -1) start = 6;
+            const grid = document.getElementById('calGrid');
+            grid.innerHTML = "";
+            for(let i=0; i<start; i++) grid.innerHTML += `<div></div>`;
+            const todayKey = new Date().toISOString().split('T')[0];
+            const notes = JSON.parse(localStorage.getItem('almanacco_notes') || '{}');
+            for(let d=1; d<=last.getDate(); d++) {
+                const dateObj = new Date(y, m, d);
+                const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const div = document.createElement('div');
+                div.className = 'cal-day';
+                div.textContent = d;
+                
+                if(dateObj.getDay() === 0) div.classList.add('sunday');
+                if(key === todayKey) div.classList.add('today');
+                if(notes[key]) div.classList.add('has-note');
+                if(key === this.selectedKey) div.classList.add('selected');
+
+                div.onclick = () => { this.selectedKey = key; this.render(); this.loadNoteUI(key); };
+                grid.appendChild(div);
+            }
+        },
+        loadNoteUI(key) {
+            const [y, m, d] = key.split('-');
+            document.getElementById('selectedDateText').textContent = new Date(y, m-1, d).toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long'});
+            const notes = JSON.parse(localStorage.getItem('almanacco_notes') || '{}');
+            document.getElementById('noteInput').value = notes[key] || "";
+        },
+        saveNote() {
+            if(!this.selectedKey) return;
+            const val = document.getElementById('noteInput').value.trim();
+            const notes = JSON.parse(localStorage.getItem('almanacco_notes') || '{}');
+            if(val) notes[this.selectedKey] = val; else delete notes[this.selectedKey];
+            localStorage.setItem('almanacco_notes', JSON.stringify(notes));
+            this.render();
+        }
+    };
+
+    async function loadNews() {
+        const ul = document.getElementById('newsList');
+        document.getElementById('newsSourceLabel').textContent = NEWS_SOURCE;
+        try {
+            const feedUrl = NEWS_SOURCES[NEWS_SOURCE] || NEWS_SOURCES["ANSA"];
+            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
+            const data = await res.json();
+            if(data.status !== 'ok') throw new Error();
+            ul.innerHTML = "";
+            data.items.slice(0, 10).forEach(item => {
+                const time = item.pubDate.split(' ')[1].substring(0, 5); 
+                let cleanDesc = "";
+                if(item.description) {
+                    const tempDiv = document.createElement("div");
+                    tempDiv.innerHTML = item.description;
+                    cleanDesc = tempDiv.textContent || tempDiv.innerText || "";
+                }
+                ul.innerHTML += `
+                    <li>
+                        <span class="news-title"><span class="news-time">${time}</span> ${item.title}</span>
+                        <div class="news-desc">${cleanDesc}</div>
+                    </li>`;
+            });
+        } catch(e) { ul.innerHTML = "<li>Impossibile caricare notizie.</li>"; }
+    }
+
+    async function loadMeteo() {
+        document.getElementById('cityDisplay').textContent = "📍 " + CITY;
+        try {
+            // Current Weather
+            const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${CITY}&appid=${API_KEY}&units=metric&lang=it`);
+            const curr = await res.json();
+            document.getElementById('weatherContent').innerHTML = `
+                <img src="https://openweathermap.org/img/wn/${curr.weather[0].icon}@4x.png">
+                <div>
+                    <div class="temp-huge">${Math.round(curr.main.temp)}°</div>
+                    <div style="font-size:2vh; text-transform:capitalize;">${curr.weather[0].description}</div>
+                </div>`;
+            
+            // Forecast with Min/Max Logic
+            const resF = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${CITY}&appid=${API_KEY}&units=metric&lang=it`);
+            const fore = await resF.json();
+            const row = document.getElementById('forecastRow');
+            row.innerHTML = "";
+
+            const dailyData = {};
+            fore.list.forEach(item => {
+                const dateKey = item.dt_txt.split(' ')[0]; // YYYY-MM-DD
+                if(!dailyData[dateKey]) {
+                    dailyData[dateKey] = {
+                        min: 100, max: -100,
+                        icon: item.weather[0].icon,
+                        wind: item.wind.speed,
+                        hum: item.main.humidity,
+                        date: item.dt_txt
+                    };
+                }
+                if(item.main.temp_min < dailyData[dateKey].min) dailyData[dateKey].min = item.main.temp_min;
+                if(item.main.temp_max > dailyData[dateKey].max) dailyData[dateKey].max = item.main.temp_max;
+
+                if(item.dt_txt.includes("12:00:00")) {
+                    dailyData[dateKey].icon = item.weather[0].icon;
+                    dailyData[dateKey].wind = item.wind.speed;
+                    dailyData[dateKey].hum = item.main.humidity;
+                }
+            });
+
+            Object.values(dailyData).slice(0, 5).forEach(day => {
+                const dayName = new Date(day.date).toLocaleDateString('it-IT',{weekday:'short'});
+                const wind = Math.round(day.wind * 3.6); 
+                const hum = day.hum;
+                
+                row.innerHTML += `
+                    <div class="forecast-item">
+                        <div class="f-day">${dayName}</div>
+                        <img class="f-icon" src="https://openweathermap.org/img/wn/${day.icon}.png">
+                        <div class="f-temp">
+                            <span class="t-max">${Math.round(day.max)}°</span> / <span class="t-min">${Math.round(day.min)}°</span>
+                        </div>
+                        <div class="f-details">
+                            <span>💧${hum}%</span>
+                            <span>💨${wind}</span>
+                        </div>
+                    </div>`;
+            });
+
+        } catch(e){}
+    }
+
+    async function loadExtras() {
+        // LUNA
+        const getPhase = d => {
+            let y=d.getFullYear(),m=d.getMonth()+1,da=d.getDate(); if(m<3){y--;m+=12;}++m;
+            const c=365.25*y,e=30.6*m,jd=c+e+da-694039.09;
+            let p=jd/29.5305882; p-=Math.floor(p); return p;
+        };
+        const p = getPhase(new Date());
+        
+        let i="🌑",t="Nuova",tip="Semina foglia.";
+        if(p<0.1){i="🌑";t="Nuova";tip="Semina insalate.";}
+        else if(p<0.25){i="🌒";t="Crescente";tip="Semina sopra terra (pomodori).";}
+        else if(p<0.45){i="🌓";t="Primo Quarto";tip="Trapianti e concime.";}
+        else if(p<0.55){i="🌕";t="Piena";tip="Raccolta. No potature.";}
+        else if(p<0.75){i="🌖";t="Calante";tip="Semina radici (patate).";}
+        else{i="🌘";t="Balsamica";tip="Compost e riposo.";}
+        
+        document.getElementById('moonIcon').textContent = i;
+        document.getElementById('moonPhase').textContent = t;
+        document.getElementById('moonIllum').textContent = `Illum: ${Math.round(p*100)}%`;
+        document.getElementById('moonTip').textContent = tip;
+
+        // Next Phases
+        let d = new Date();
+        for(let j=0; j<30; j++) {
+            if(Math.abs(getPhase(d)-0.5)<0.05) { document.getElementById('nextFull').textContent = d.toLocaleDateString('it-IT',{day:'numeric',month:'short'}); break; }
+            d.setDate(d.getDate()+1);
+        }
+        d = new Date();
+        for(let j=0; j<30; j++) {
+            let ph = getPhase(d);
+            if(ph<0.05 || ph>0.95) { document.getElementById('nextNew').textContent = d.toLocaleDateString('it-IT',{day:'numeric',month:'short'}); break; }
+            d.setDate(d.getDate()+1);
+        }
+
+        // FESTE
+        try {
+            const y = new Date().getFullYear();
+            const res = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${y}/IT`);
+            const data = await res.json();
+            const today = new Date(); today.setHours(0,0,0,0);
+            const nextH = data.filter(h => new Date(h.date) >= today).slice(0, 3);
+            const ul = document.getElementById('holidayList');
+            ul.innerHTML = "";
+            nextH.forEach(h => {
+                const ds = new Date(h.date).toLocaleDateString('it-IT', {day:'numeric', month:'short'});
+                ul.innerHTML += `<li><span class="h-date">${ds}</span><span class="h-name">${h.localName}</span></li>`;
+            });
+        } catch(e){}
+
+        // STORIA
+        try {
+            const d = new Date();
+            const proxy = `https://corsproxy.io/?${encodeURIComponent(`https://it.wikipedia.org/api/rest_v1/feed/onthisday/all/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`)}`;
+            const resH = await fetch(proxy);
+            const dataH = await resH.json();
+            const list = document.getElementById('historyList');
+            list.innerHTML = "";
+            (dataH.selected || dataH.events || []).slice(0,6).forEach(e => {
+                list.innerHTML += `<li><span class="h-year">${e.year}</span> <span>${e.text}</span></li>`;
+            });
+        } catch(e){}
+    }
+
+    const settings = {
+        open(){ 
+            document.getElementById('settingsModal').style.display='flex'; 
+            document.getElementById('cityInput').value=CITY; 
+            document.getElementById('newsSourceInput').value=NEWS_SOURCE; 
+            document.getElementById('refreshRateInput').value=REFRESH_RATE;
+        },
+        close(){ document.getElementById('settingsModal').style.display='none'; },
+        save(){ 
+            CITY=document.getElementById('cityInput').value; 
+            NEWS_SOURCE=document.getElementById('newsSourceInput').value;
+            REFRESH_RATE=parseInt(document.getElementById('refreshRateInput').value) || 10;
+            
+            localStorage.setItem("almanacco_city", CITY); 
+            localStorage.setItem("almanacco_news_source", NEWS_SOURCE);
+            localStorage.setItem("almanacco_refresh", REFRESH_RATE);
+            
+            // Riavvia tutto con i nuovi parametri
+            loadMeteo();
+            loadNews();
+            startRefreshTimer(); 
+            settings.close();
+        }
+    };
+
+    // AVVIO
+    cal.init();
+    loadMeteo();
+    loadExtras();
+    loadNews();
+    startRefreshTimer();
+
+</script>
+</body>
+</html>
